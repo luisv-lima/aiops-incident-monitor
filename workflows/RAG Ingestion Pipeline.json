@@ -1,0 +1,183 @@
+{
+  "name": "RAG Ingestion Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "76eb7183-6572-4ade-894f-9d477f0dd29f",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "text-field",
+              "name": "text",
+              "type": "string",
+              "value": "RUNBOOK OPERACIONAL — INTEGRAÇÕES LOW-CODE E APIS  INCIDENTE 01: Erro 504 Gateway Timeout no Webhook de Pagamentos - Severidade: ALTA - Sintomas: Falha na confirmação de pedidos após checkout; requisições excedem 30 segundos sem resposta do gateway. - Causa Provável: Instabilidade temporária no servidor do gateway financeiro ou fila de webhooks congestionada. - Ação Recomendada: Verificar status da API externa, ativar fila de retentativa exponencial (backoff) no n8n e reprocessar manualmente os payloads pendentes das últimas 2 horas. Requer aprovação humana antes do reprocessamento em lote.  INCIDENTE 02: Erro 429 Too Many Requests na Sincronização com ERP - Severidade: MEDIA - Sintomas: Interrupção parcial na atualização de estoque e emissão de notas fiscais. - Causa Provável: Excesso de requisições simultâneas ultrapassando o limite de 60 chamadas por minuto do ERP. - Ação Recomendada: Habilitar o nó Split In Batches com lote de 10 itens e adicionar um nó Wait de 2 segundos entre as execuções.  INCIDENTE 03: Erro 401 Unauthorized na Integração com CRM - Severidade: ALTA - Sintomas: Nenhum lead novo é cadastrado no CRM; logs apontam token inválido ou expirado. - Causa Provável: Expiração do Refresh Token OAuth2 ou revogação de credencial após alteração de senha administrativa. - Ação Recomendada: Reautenticar a credencial OAuth2 no gerenciador do n8n e validar permissões de leitura/escrita da conta de serviço.  INCIDENTE 04: Falha de Formatação de Data (Invalid Date Format) no Relatório Diário - Severidade: BAIXA - Sintomas: Planilha gerencial exibe células vazias na coluna de faturamento diário. - Causa Provável: Alteração no padrão de entrada de DD/MM/AAAA para ISO-8601 na origem. - Ação Recomendada: Padronizar a conversão usando a expressão DateTime do n8n antes da gravação no banco."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f879b688-ee9a-44da-af09-032ce311af29",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "documents"
+        },
+        "options": {}
+      },
+      "id": "e55c3ed5-2ad0-4990-bd6e-30d4befe8552",
+      "name": "Supabase Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        208
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "VoVJ91ov8avDIyYb",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "f953d524-a82e-41ab-9d2d-8248d2a235df",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "69d74059-d271-4708-a7b6-0e15a3f957c6",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "id": "c783c7eb-ab9e-4d61-b37a-ff43f8ebc4fb",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        656,
+        640
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f2db5db8-e4e3-4bc8-a5d4-c1618ec731af",
+  "meta": {
+    "instanceId": "371c7ac7c9e6cc421265ea4dcef279e02c2d4d900ab84099afb51791554ce110"
+  },
+  "nodeGroups": [],
+  "id": "LE8Ww56v3Fh1k69M",
+  "tags": []
+}
